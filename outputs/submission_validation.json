@@ -1,0 +1,54 @@
+{
+  "format_assumed": "report_id,department,urgent,route — لا توجد مواصفة في ملف المشروع",
+  "encoding": "UTF-8 مع BOM مثل ملفات المصدر",
+  "route_values": {
+    "auto": "تلقائي",
+    "human_review": "مراجعة موظف"
+  },
+  "model_frozen_at_utc": "2026-12-08T09:12:44+00:00",
+  "checks": {
+    "columns_exact": true,
+    "row_count_155": true,
+    "ids_same_order_as_test": true,
+    "ids_unique": true,
+    "department_valid": true,
+    "urgent_in_0_1": true,
+    "route_valid": true,
+    "no_missing_values": true,
+    "all_passed": true
+  },
+  "n": 155,
+  "route_counts": {
+    "auto": 89,
+    "human_review": 66
+  },
+  "urgent_counts": {
+    "0": 82,
+    "1": 73
+  },
+  "department_counts": {
+    "النظافة": 36,
+    "الطرق والحفريات": 31,
+    "المياه والصرف": 31,
+    "خارج الاختصاص": 17,
+    "الإنارة": 17,
+    "الحدائق والأرصفة": 14,
+    "المخالفات والتشوه البصري": 9
+  },
+  "urgent_by_route": {
+    "auto|0": 62,
+    "auto|1": 27,
+    "human_review|0": 20,
+    "human_review|1": 46
+  },
+  "review_reason_counts": {
+    "low_dept_conf": 0,
+    "urgency_gray_zone": 0,
+    "rule_model_conflict": 0,
+    "novel_report": 66,
+    "non_arabic": 9,
+    "out_of_scope_but_urgent": 4,
+    "empty_text": 0
+  },
+  "note": "test غير معنون: لا يمكن حساب أي دقة عليه."
+}

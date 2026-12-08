@@ -1,0 +1,292 @@
+{
+  "disclaimer": "مشروع تعليمي؛ ليس أداة حقيقية لقرارات الطوارئ. أرقام dev بعد اختيار العتبات ليست قياسًا مستقلًا.",
+  "training": {
+    "train_file_sha256": "412062b68a47f2264cfd60dbd4ecd89c3b2bcf5e85131d917e0539617e44837e",
+    "n_train": 496,
+    "n_groups_core_templates": 52,
+    "cv": "GroupKFold(5) حسب قالب الشكوى (للاختيار) + StratifiedKFold(5) عشوائي (للمقارنة)",
+    "selected_department_model": {
+      "name": "lr_char_C0.5",
+      "features": "char",
+      "C": 0.5,
+      "grouped_cv_macro_f1": 0.4728,
+      "random_cv_macro_f1": 0.9955
+    },
+    "selected_urgency_model": {
+      "name": "lr_char_C50.0",
+      "features": "char",
+      "C": 50.0,
+      "grouped_cv_ap": 0.4831,
+      "grouped_cv_auc": 0.6882,
+      "random_cv_ap": 1.0
+    },
+    "selection_rule": "أفضل نوع ميزات حسب macro-F1 (القسم) أو Average Precision (الاستعجال) في التحقق المجمّع على train، ثم أصغر C ضمن 0.01 من الأفضل",
+    "class_weight": "balanced"
+  },
+  "dev_size": 124,
+  "dev_urgent": 46,
+  "dev_rows_with_seen_template": 93,
+  "department": {
+    "models": {
+      "majority": {
+        "macro_f1": 0.0447,
+        "accuracy": 0.1855,
+        "macro_f1_seen_templates": 0.0442,
+        "accuracy_unseen_templates": 0.1935
+      },
+      "nb_word": {
+        "macro_f1": 0.9092,
+        "accuracy": 0.9113,
+        "macro_f1_seen_templates": 1.0,
+        "accuracy_unseen_templates": 0.6452
+      },
+      "tfidf_lr (المختار)": {
+        "macro_f1": 0.9164,
+        "accuracy": 0.9274,
+        "macro_f1_seen_templates": 1.0,
+        "accuracy_unseen_templates": 0.7097
+      }
+    },
+    "per_class_selected": [
+      {
+        "department": "الطرق والحفريات",
+        "precision": 0.947,
+        "recall": 0.857,
+        "f1": 0.9,
+        "support": 21
+      },
+      {
+        "department": "الإنارة",
+        "precision": 1.0,
+        "recall": 0.962,
+        "f1": 0.98,
+        "support": 26
+      },
+      {
+        "department": "النظافة",
+        "precision": 0.793,
+        "recall": 1.0,
+        "f1": 0.885,
+        "support": 23
+      },
+      {
+        "department": "المياه والصرف",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 22
+      },
+      {
+        "department": "الحدائق والأرصفة",
+        "precision": 0.917,
+        "recall": 1.0,
+        "f1": 0.957,
+        "support": 11
+      },
+      {
+        "department": "المخالفات والتشوه البصري",
+        "precision": 1.0,
+        "recall": 0.692,
+        "f1": 0.818,
+        "support": 13
+      },
+      {
+        "department": "خارج الاختصاص",
+        "precision": 0.875,
+        "recall": 0.875,
+        "f1": 0.875,
+        "support": 8
+      }
+    ]
+  },
+  "urgency_before_threshold": {
+    "ranking": {
+      "average_precision": 0.9485,
+      "roc_auc": 0.9309
+    },
+    "classifiers": {
+      "majority (الكل غير عاجل)": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 46,
+        "tn": 78,
+        "cost_fn10": 460.0
+      },
+      "naive_tone_keywords (بسرعة/😡/ولا أحد تحرك)": {
+        "precision": 0.3774,
+        "recall": 0.4348,
+        "f1": 0.404,
+        "tp": 20,
+        "fp": 33,
+        "fn": 26,
+        "tn": 45,
+        "cost_fn10": 293.0
+      },
+      "rules_only (قواعد الخطر)": {
+        "precision": 1.0,
+        "recall": 0.7391,
+        "f1": 0.85,
+        "tp": 34,
+        "fp": 0,
+        "fn": 12,
+        "tn": 78,
+        "cost_fn10": 120.0
+      },
+      "model@0.5": {
+        "precision": 1.0,
+        "recall": 0.8478,
+        "f1": 0.9176,
+        "tp": 39,
+        "fp": 0,
+        "fn": 7,
+        "tn": 78,
+        "cost_fn10": 70.0
+      },
+      "hybrid@0.5 (نموذج أو قاعدة)": {
+        "precision": 1.0,
+        "recall": 0.8478,
+        "f1": 0.9176,
+        "tp": 39,
+        "fp": 0,
+        "fn": 7,
+        "tn": 78,
+        "cost_fn10": 70.0
+      }
+    }
+  },
+  "urgency_threshold": {
+    "chosen_threshold_fn10": 0.03,
+    "chosen_by_fn_weight": {
+      "5": 0.05,
+      "10": 0.03,
+      "20": 0.03
+    },
+    "tie_break": "الوسيط بين العتبات المتعادلة في التكلفة",
+    "independence_check": {
+      "threshold_from_train_oof": 0.03,
+      "dev_model_only": {
+        "precision": 0.7414,
+        "recall": 0.9348,
+        "f1": 0.8269,
+        "tp": 43,
+        "fp": 15,
+        "fn": 3,
+        "tn": 63
+      },
+      "dev_hybrid": {
+        "precision": 0.7414,
+        "recall": 0.9348,
+        "f1": 0.8269,
+        "tp": 43,
+        "fp": 15,
+        "fn": 3,
+        "tn": 63
+      }
+    },
+    "dev_hybrid_at_chosen": {
+      "precision": 0.7414,
+      "recall": 0.9348,
+      "f1": 0.8269,
+      "tp": 43,
+      "fp": 15,
+      "fn": 3,
+      "tn": 63
+    }
+  },
+  "routing_policy": {
+    "urgent_threshold": 0.03,
+    "dept_conf_threshold": 0.0,
+    "gray_band": 0.0,
+    "novelty_sim_threshold": 0.7,
+    "latin_review": true,
+    "conflict_review": true,
+    "rules_override": true,
+    "cost_on_dev": {
+      "auto": 93,
+      "review": 31,
+      "coverage_pct": 75.0,
+      "auto_fn_urgent": 0,
+      "auto_fp_urgent": 10,
+      "auto_wrong_dept": 0,
+      "auto_dept_acc_pct": 100.0,
+      "cost": 25.5,
+      "cost_per_report": 0.206,
+      "robust_cost": 36.0
+    }
+  },
+  "final_dev_with_policy": {
+    "all_reports": {
+      "department_macro_f1": 0.9164,
+      "department_accuracy": 0.9274,
+      "urgent": {
+        "precision": 0.7414,
+        "recall": 0.9348,
+        "f1": 0.8269,
+        "tp": 43,
+        "fp": 15,
+        "fn": 3,
+        "tn": 63
+      }
+    },
+    "auto_only": {
+      "n": 93,
+      "coverage_pct": 75.0,
+      "department_accuracy": 1.0,
+      "urgent": {
+        "precision": 0.7561,
+        "recall": 1.0,
+        "f1": 0.8611,
+        "tp": 31,
+        "fp": 10,
+        "fn": 0,
+        "tn": 52
+      }
+    },
+    "review": {
+      "n": 31,
+      "urgent_true_among_review": 15,
+      "dept_errors_sent_to_review": 9,
+      "missed_urgent_sent_to_review": 3,
+      "reason_counts": {
+        "ثقة منخفضة في القسم": 0,
+        "احتمال الاستعجال قريب من العتبة": 0,
+        "تعارض: قاعدة خطر تقول عاجل والنموذج لا": 0,
+        "بلاغ غير مألوف مقارنة ببيانات التدريب": 31,
+        "النص يحوي حروفًا لاتينية (النموذج مدرّب على العربية فقط)": 0,
+        "تعارض: خارج الاختصاص لكنه يبدو عاجلًا": 0,
+        "نص فارغ أو قصير جدًا": 0
+      }
+    },
+    "cost": {
+      "auto": 93,
+      "review": 31,
+      "coverage_pct": 75.0,
+      "auto_fn_urgent": 0,
+      "auto_fp_urgent": 10,
+      "auto_wrong_dept": 0,
+      "auto_dept_acc_pct": 100.0,
+      "cost": 25.5,
+      "cost_per_report": 0.206,
+      "robust_cost": 36.0
+    }
+  },
+  "cost_weights_assumed": {
+    "fn_urgent": 10.0,
+    "fp_urgent": 1.0,
+    "wrong_department": 2.0,
+    "review": 0.5
+  },
+  "manifest": {
+    "frozen_at_utc": "2026-12-08T09:12:44+00:00",
+    "files": {
+      "dept_model.joblib": "57f28db5eaa7c8894a50ca21a0bf9bdd0b202d36a431b555159d82e179931c70",
+      "urgency_model.joblib": "81cde761d0d0d6e6643aa614296b2d3d72d22ae739cd5580ca7a6245bf7f2fa0",
+      "novelty.joblib": "80965ec0308191014dede7f03760fbd80e1adb2c2f56a21755de7b7f22afca48",
+      "policy.json": "8e04c6d678b6bc4749035c485350cb36d1d1b3f14423db877c3ed5c538d6a728"
+    },
+    "note": "تجميد بعد اختيار العتبات على dev وقبل قراءة test للتنبؤ"
+  }
+}

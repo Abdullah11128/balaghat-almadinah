@@ -1,0 +1,10 @@
+{
+  "frozen_at_utc": "2026-12-08T09:12:44+00:00",
+  "files": {
+    "dept_model.joblib": "57f28db5eaa7c8894a50ca21a0bf9bdd0b202d36a431b555159d82e179931c70",
+    "urgency_model.joblib": "81cde761d0d0d6e6643aa614296b2d3d72d22ae739cd5580ca7a6245bf7f2fa0",
+    "novelty.joblib": "80965ec0308191014dede7f03760fbd80e1adb2c2f56a21755de7b7f22afca48",
+    "policy.json": "8e04c6d678b6bc4749035c485350cb36d1d1b3f14423db877c3ed5c538d6a728"
+  },
+  "note": "تجميد بعد اختيار العتبات على dev وقبل قراءة test للتنبؤ"
+}

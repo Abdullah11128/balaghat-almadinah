@@ -1,0 +1,15 @@
+model,grouped_cv_macro_f1,random_cv_macro_f1
+majority,0.0545,0.0522
+nb_word,0.2946,0.9923
+lr_word_C0.5,0.2691,0.9974
+lr_word_C2.0,0.2661,1.0
+lr_word_C5.0,0.2679,1.0
+lr_word_C20.0,0.2673,1.0
+lr_char_C0.5,0.4728,0.9955
+lr_char_C2.0,0.475,0.9977
+lr_char_C5.0,0.4752,1.0
+lr_char_C20.0,0.473,1.0
+lr_char+word_C0.5,0.4089,0.9974
+lr_char+word_C2.0,0.4276,1.0
+lr_char+word_C5.0,0.4314,1.0
+lr_char+word_C20.0,0.4315,1.0

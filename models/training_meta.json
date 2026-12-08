@@ -1,0 +1,23 @@
+{
+  "train_file_sha256": "412062b68a47f2264cfd60dbd4ecd89c3b2bcf5e85131d917e0539617e44837e",
+  "n_train": 496,
+  "n_groups_core_templates": 52,
+  "cv": "GroupKFold(5) حسب قالب الشكوى (للاختيار) + StratifiedKFold(5) عشوائي (للمقارنة)",
+  "selected_department_model": {
+    "name": "lr_char_C0.5",
+    "features": "char",
+    "C": 0.5,
+    "grouped_cv_macro_f1": 0.4728,
+    "random_cv_macro_f1": 0.9955
+  },
+  "selected_urgency_model": {
+    "name": "lr_char_C50.0",
+    "features": "char",
+    "C": 50.0,
+    "grouped_cv_ap": 0.4831,
+    "grouped_cv_auc": 0.6882,
+    "random_cv_ap": 1.0
+  },
+  "selection_rule": "أفضل نوع ميزات حسب macro-F1 (القسم) أو Average Precision (الاستعجال) في التحقق المجمّع على train، ثم أصغر C ضمن 0.01 من الأفضل",
+  "class_weight": "balanced"
+}

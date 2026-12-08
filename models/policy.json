@@ -1,0 +1,17 @@
+{
+  "urgent_threshold": 0.03,
+  "dept_conf_threshold": 0.0,
+  "gray_band": 0.0,
+  "novelty_sim_threshold": 0.7,
+  "latin_review": true,
+  "conflict_review": true,
+  "rules_override": true,
+  "cost_weights_assumed": {
+    "fn_urgent": 10.0,
+    "fp_urgent": 1.0,
+    "wrong_department": 2.0,
+    "review": 0.5
+  },
+  "chosen_on": "dev",
+  "note": "الأوزان افتراضية؛ ملف المشروع لا يحدد أوزان تكلفة."
+}

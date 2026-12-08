@@ -1,0 +1,7 @@
+policy,urgent_threshold,dept_conf_threshold,gray_band,novelty_sim_threshold,latin_review,conflict_review,rules_override,auto,review,coverage_pct,auto_fn_urgent,auto_fp_urgent,auto_wrong_dept,auto_dept_acc_pct,cost,cost_per_report,robust_cost
+كل البلاغات تلقائية (بلا مراجعة),0.03,0.0,0.0,0.0,False,False,True,124,0,100.0,3,15,9,92.7,63.0,0.508,78.5
+فحوص التعارض واللغة فقط,0.03,0.0,0.0,0.0,True,True,True,124,0,100.0,3,15,9,92.7,63.0,0.508,78.5
++ ثقة القسم ≥ 0.4,0.03,0.4,0.0,0.0,True,True,True,82,42,66.1,0,10,0,100.0,31.0,0.25,40.0
+أقل تكلفة عند العتبة فقط (غير متين),0.03,0.3,0.0,0.0,True,True,True,105,19,84.7,0,12,1,99.0,23.5,0.19,36.0
+السياسة المختارة (متينة),0.03,0.0,0.0,0.7,True,True,True,93,31,75.0,0,10,0,100.0,25.5,0.206,36.0
+كل البلاغات للموظف,,,,,,,,0,124,0.0,0,0,0,,62.0,0.5,62.0

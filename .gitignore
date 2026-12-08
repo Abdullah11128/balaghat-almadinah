@@ -1,0 +1,19 @@
+# أسرار
+.env
+.env.*
+!.env.example
+
+# بيانات التشغيل: بلاغات وصور وذاكرة مؤقتة
+storage/
+
+# بيئة Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.gradio/
+node_modules/
+
+# macOS
+.DS_Store
