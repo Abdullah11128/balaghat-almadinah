@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
+from balaghat import demo_accounts
 from balaghat.accounts import CITIZEN, STAFF, AccountError, Accounts, Preferences, Throttle, _digest, check_password, hash_password
 from balaghat.engine import EnginePolicy, failed_analysis_decision
 from balaghat.store import ComplaintStore
@@ -205,3 +206,19 @@ def test_old_local_database_is_upgraded(tmp_path):
     store = ComplaintStore(path)
     assert store.all()[0].text == "قديم" and store.all()[0].citizen_id is None and store.events(store.all()[0].id)[0]["actor"] == ""
     assert add_people(store)
+
+
+def test_demo_accounts_sign_in_and_can_be_renewed(accounts, tmp_path):
+    other = accounts.register_citizen(name="سارة", email="sara@example.test", password=PASSWORD)
+    first = demo_accounts.create(accounts)
+    admin = accounts.sign_in("staff", *first["admin"])
+    token = accounts.open_session(admin)
+    assert (admin.role, admin.must_change_password) == ("admin", False) and accounts.sign_in("citizen", *first["citizen"]).role == "citizen"
+    assert accounts.setup_code == ""                                   # وُجد مدير، فتوقف رابط الإعداد
+    second = demo_accounts.create(accounts)
+    assert second["admin"][1] != first["admin"][1] and accounts.store.session_user(_digest(token)) is None
+    with pytest.raises(AccountError):
+        accounts.sign_in("staff", *first["admin"])
+    assert len(accounts.store.users()) == 3 and accounts.store.user(other.id).password_hash == other.password_hash
+    path = demo_accounts.write(second, tmp_path)
+    assert all(x in path.read_text(encoding="utf-8") for pair in second.values() for x in pair)
