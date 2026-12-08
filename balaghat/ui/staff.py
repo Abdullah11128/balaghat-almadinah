@@ -18,7 +18,7 @@ from ..ai.service import MAX_TEXT_CHARS  # noqa: E402
 from ..config import DEPARTMENTS, REPORTS_DIR  # noqa: E402
 from ..engine import URGENCY_AR  # noqa: E402
 from ..gemini_eval import OUT_DIR, choose_threshold, load_results, threshold_table  # noqa: E402
-from ..settings import SUGGESTED_MODELS, CostMatrix, RuntimeSettings  # noqa: E402
+from ..settings import SUGGESTED_MODELS, CostMatrix, RuntimeSettings, is_public  # noqa: E402
 from ..similarity import group_links  # noqa: E402
 from ..store import STATUS_AR, Complaint, StorageError, dashboard_stats  # noqa: E402
 from ..text import normalize_arabic  # noqa: E402
@@ -307,7 +307,8 @@ class StaffHandlers(PortalHandlers):
         t = self.desk.threshold
         return self.ui.settings_status(has_key=self.desk.config.has_key, model=self.desk.model, usage=self.desk.service.client.cache.usage_today(),
                                        limit=self.desk.config.daily_request_limit, rpm=self.desk.config.requests_per_minute,
-                                       threshold=t.value, threshold_source=t.label_ar, saved_ar=self.desk.store.place_ar)
+                                       threshold=t.value, threshold_source=t.label_ar, saved_ar=self.desk.store.place_ar) + (
+            self.ui.wrap(self.ui.notice("هذه الإعدادات مؤقتة على الاستضافة", "تعود إلى قيمها الأصلية عند إعادة تشغيل الخادم.", "warn")) if is_public() else "")
 
     def test_connection(self, request: gr.Request):
         yield self.ui.loading("يرسل طلبًا صغيرًا إلى Gemini…")

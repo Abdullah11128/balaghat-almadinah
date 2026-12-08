@@ -4,6 +4,7 @@ import re
 
 import pytest
 from fastapi.testclient import TestClient
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from balaghat.accounts import Accounts
 from balaghat.store import StorageError
@@ -180,3 +181,33 @@ def test_typed_values_are_escaped_and_storage_errors_are_calm(site, monkeypatch)
     monkeypatch.setattr(desk.store, "user_by_email", broken)
     for r in (c.get("/citizen/app/ar/", headers={**PAGE, "cookie": "blg_citizen=x"}), sign_in(c, "citizen", "a@example.test")):
         assert r.status_code == 503 and "الخدمة غير متاحة الآن" in r.text and "Supabase" not in r.text
+
+
+def test_hosted_app_behind_https_proxy(make_desk):
+    """كما يعمل على الاستضافة: الزائر يدخل عبر https، والطلب يصل إلى التطبيق عبر http من خادم الاستضافة."""
+    desk, _ = make_desk(analysis_json())
+    add_people(desk.store)
+    app = ProxyHeadersMiddleware(create_app(desk, public=True), trusted_hosts="*")
+
+    def visitor(ip, forged="9.9.9.9"):
+        return TestClient(app, base_url="http://blg.example.test", follow_redirects=False,
+                          headers={**PAGE, "x-forwarded-proto": "https", "x-forwarded-for": f"{forged}, {ip}", "cf-connecting-ip": ip, "origin": "https://blg.example.test"})
+    c = visitor("1.1.1.1")
+    assert c.get("/healthz").json() == {"ok": True}
+    r = sign_in(c, "citizen", "citizen@example.test")
+    assert r.status_code == 303 and all("secure" in x.lower() for x in r.headers.get_list("set-cookie"))
+    assert r.headers["strict-transport-security"] and r.headers["x-robots-tag"] == "noindex, nofollow"
+    token = re.search(r"blg_citizen=([^;]+)", r.headers["set-cookie"])[1]
+    page = c.get("/citizen/app/ar/", headers={"cookie": f"blg_citizen={token}"})
+    assert page.status_code == 200 and "https://blg.example.test/citizen/app/ar" in page.text and "http://blg.example.test" not in page.text
+    # حد المحاولات يتبع عنوان الزائر الحقيقي، ولو زوّر X-Forwarded-For في كل مرة
+    for i in range(30):
+        sign_in(visitor("2.2.2.2", forged=f"5.5.5.{i}"), "citizen", f"nobody{i}@example.test")
+    assert "محاولات كثيرة" in sign_in(visitor("2.2.2.2"), "citizen", "someone@example.test").text
+    assert "محاولات كثيرة" not in sign_in(visitor("3.3.3.3"), "citizen", "someone@example.test").text
+
+
+def test_local_app_ignores_visitor_address_headers(site):
+    _, browser = site
+    r = browser(**PAGE).get("/citizen/login")
+    assert "strict-transport-security" not in r.headers and "x-robots-tag" not in r.headers

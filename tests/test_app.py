@@ -5,7 +5,7 @@ import json
 import gradio as gr
 import pytest
 
-from balaghat.accounts import Preferences
+from balaghat.accounts import Preferences, Throttle
 from balaghat.ai.errors import InvalidApiKey, MissingApiKey, RateLimited
 from balaghat.ui import staff as staff_ui
 from balaghat.ui.citizen import CitizenHandlers, build_citizen
@@ -30,9 +30,26 @@ def team(make_desk):
     return build
 
 
-def test_app_is_local_only():
+def test_app_is_local_unless_hosted(monkeypatch):
     import app
-    assert app.HOST == "127.0.0.1" and "setup?code=abc" in app.links("abc") and "setup" not in app.links("")
+    for name in ("BALAGHAT_PUBLIC", "BALAGHAT_PORT", "PORT"):
+        monkeypatch.delenv(name, raising=False)
+    assert app.address() == ("127.0.0.1", 7860, "http://127.0.0.1:7860")
+    monkeypatch.setenv("PORT", "10000")
+    assert app.address()[0] == "127.0.0.1"                              # وجود PORT وحده لا يفتح التطبيق للشبكة
+    monkeypatch.setenv("BALAGHAT_PUBLIC", "1")
+    monkeypatch.setenv("RENDER_EXTERNAL_URL", "https://blg.example.test")
+    assert app.address() == ("0.0.0.0", 10000, "https://blg.example.test")
+    assert "https://blg.example.test/staff/setup?code=abc" in app.links("https://blg.example.test", "abc") and "setup" not in app.links("x", "")
+
+
+def test_hosted_app_refuses_to_start_without_supabase(monkeypatch):
+    import app
+    monkeypatch.setenv("BALAGHAT_PUBLIC", "1")
+    monkeypatch.setattr(app.SupabaseConfig, "from_env", classmethod(lambda cls: None))
+    monkeypatch.setattr(app.uvicorn, "run", lambda *a, **k: pytest.fail("started"))
+    with pytest.raises(SystemExit, match="Supabase"):
+        app.main()
 
 
 @pytest.mark.parametrize("key", [FAKE_KEY, ""])
@@ -80,7 +97,7 @@ READY = chat_json(stage="ready", reply="جاهز، اضغط إرسال", complai
 def talk(h, state, text, district="", address=""):
     _, shown, state = h.chat_add({"text": text, "files": []}, state)
     assert shown[-1]["content"] == text
-    return h.chat_reply(state, district, address)
+    return h.chat_reply(state, district, address, as_user(h.desk.store.user_by_email("citizen@example.test", citizen=True)))
 
 
 def test_chat_conversation_then_submit(team):
@@ -96,6 +113,17 @@ def test_chat_conversation_then_submit(team):
     c, = desk.store.all()
     assert f"استلمنا بلاغك برقم {c.id}" in receipt and state["draft"] is None
     assert (c.source, c.citizen_id, c.district, c.location) == ("chat", people["citizen"].username, "النرجس", "قدام المدرسة")
+
+
+def test_one_citizen_cannot_use_up_the_service(team):
+    desk, t, people = team(chat_json(), chat_json(), analysis_json())
+    desk.accounts.messages, desk.accounts.reports = Throttle(1, 3600), Throttle(1, 3600)
+    h = CitizenHandlers(desk)
+    state = talk(h, h.new_chat(), "حفرة")[2]
+    box, shown, *_ = talk(h, state, "حفرة ثانية")
+    assert "حاول بعد ساعة" in shown[-1]["content"] and box.value["text"] == "حفرة ثانية" and len(t.calls) == 1
+    desk.accounts.reports.hit(people["citizen"].username)
+    assert "حاول بعد ساعة" in last(h.form_submit("حفرة", "", "", None, people["citizen"]))[0] and desk.store.all() == [] and len(t.calls) == 1
 
 
 def test_assistant_never_replaces_a_typed_address(team):

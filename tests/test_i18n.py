@@ -127,7 +127,7 @@ def test_citizen_pages_are_english(make_desk):
     desk, _ = make_desk(chat_json(stage="ready", reply="ok", complaint_text="pothole", immediate_danger=True), analysis_json(**PLAIN))
     me, h = as_user(add_people(desk.store)["citizen"]), CitizenHandlers(desk, "en")
     _, shown, state = h.chat_add({"text": "pothole", "files": []}, None)
-    _, shown, state, panel, *_ = h.chat_reply(state, "", "")
+    _, shown, state, panel, *_ = h.chat_reply(state, "", "", me)
     *_, done = h.chat_submit(state, "العليا", "Rose street 12", me)
     made = [panel, done[0], *(m["content"] for m in done[2]), h.hello(me), h.my_cases(me)]
     cid = desk.store.all()[0].id
@@ -138,7 +138,7 @@ def test_citizen_pages_are_english(make_desk):
     assert [x for page in made for x in left(page)] == [] and any("Al Olaya" in page for page in made)
 
 
-def test_staff_pages_are_english(make_desk, photo_bytes, tmp_path):
+def test_staff_pages_are_english(make_desk, photo_bytes, tmp_path, monkeypatch):
     photo = tmp_path / "p.jpg"
     photo.write_bytes(photo_bytes())
     vague = analysis_json(**PLAIN, is_ambiguous=True, alternative_department="الإنارة", recommendation="request_information", missing_information=["problem_description", "location"],
@@ -148,6 +148,7 @@ def test_staff_pages_are_english(make_desk, photo_bytes, tmp_path):
     desk, _ = make_desk(vague, seen, seen, errors.RateLimited("x"), max_retries=0)
     people = {k: as_user(u) for k, u in add_people(desk.store).items()}
     h, admin, made = StaffHandlers(desk, "en"), people["admin"], []
+    monkeypatch.setenv("BALAGHAT_PUBLIC", "1")                           # تنبيه الإعدادات المؤقتة
     made += list(h.analyze("a hole", "", None)) + list(h.analyze("a hole", "العليا", str(photo)))
     c = CitizenHandlers(desk, "en")
     list(c.form_submit("حريق ودخان", "", "", None, people["citizen"]))                    # ترصده قاعدة السلامة

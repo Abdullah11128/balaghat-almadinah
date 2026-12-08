@@ -109,6 +109,7 @@ class Accounts:
     def __init__(self, store: ComplaintStore):
         self.store = store
         self.failures, self.signups = Throttle(5, 300), Throttle(20, 3600)
+        self.messages, self.reports = Throttle(60, 3600), Throttle(20, 3600)      # لكل مواطن، حتى لا يستهلك حساب واحد حصة Gemini
         self._cache: dict[str, tuple[User, datetime, float]] = {}
         self._setup_code = secrets.token_urlsafe(18)
 

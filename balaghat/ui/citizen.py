@@ -74,7 +74,13 @@ class CitizenHandlers(PortalHandlers):
             shown.append({"role": "user", "content": pending["text"]})
         return shown
 
-    def chat_reply(self, state, district, address):
+    def _count(self, kind: str, uid: str) -> None:
+        limit = getattr(self.desk.accounts, kind)
+        if limit.blocked(uid):
+            raise AccountError("أرسلت كثيرًا خلال وقت قصير. حاول بعد ساعة.")
+        limit.hit(uid)
+
+    def chat_reply(self, state, district, address, request: gr.Request):
         """المخرجات: خانة الكتابة، المحادثة، الحالة، ما وصلنا، الحي، العنوان."""
         state = state or self.new_chat()
         pending = state["pending"]
@@ -86,10 +92,12 @@ class CitizenHandlers(PortalHandlers):
         turns = past + [Turn("user", pending["text"] or "أرفقت صورة للمشكلة.", (image,) if image else ())]
         state["pending"] = None
         try:
+            self._count("messages", self.me(request).id)
             r = self.desk.chat(turns).data
         except Exception as exc:  # noqa: BLE001
             self._log(exc)
-            note = {"role": "assistant", "content": self.t("المساعد غير متاح الآن. رسالتك باقية في خانة الكتابة، وتقدر ترسل بلاغك من «نموذج».")}
+            why = str(exc) if isinstance(exc, AccountError) else "المساعد غير متاح الآن. رسالتك باقية في خانة الكتابة، وتقدر ترسل بلاغك من «نموذج»."
+            note = {"role": "assistant", "content": self.t(why)}
             back = {"text": pending["text"], "files": [pending["file"]] if pending["file"] else []}
             return (gr.MultimodalTextbox(value=back, interactive=True), state["display"] + [note], state, gr.skip(), gr.skip(), gr.skip())
         state["display"] = shown + [{"role": "assistant", "content": r.reply}]
@@ -125,9 +133,11 @@ class CitizenHandlers(PortalHandlers):
             return
         yield (self.ui.loading("نرسل بلاغك…"), *keep)
         try:
+            me = self.me(request).id
+            self._count("reports", me)
             words = "\n".join(x.text for x in state["turns"] if x.role == "user")
             c = self.desk.submit(draft.complaint_text, source="chat", district=(district or "")[:80], location=(address or draft.location_text)[:MAX_ADDRESS],
-                                 image=state["image"], citizen_words=words, citizen_id=self.me(request).id).complaint
+                                 image=state["image"], citizen_words=words, citizen_id=me).complaint
         except Exception as exc:  # noqa: BLE001
             yield (self._sorry(exc), *keep)
             return
@@ -144,8 +154,10 @@ class CitizenHandlers(PortalHandlers):
         keep = (gr.skip(),) * 4
         yield self.ui.loading("نرسل بلاغك…"), *keep
         try:
+            me = self.me(request).id
+            self._count("reports", me)
             c = self.desk.submit((text or "")[:MAX_TEXT_CHARS], source="form", district=(district or "")[:80], location=(address or "")[:MAX_ADDRESS],
-                                 image=load_image(image_path), citizen_id=self.me(request).id).complaint
+                                 image=load_image(image_path), citizen_id=me).complaint
         except Exception as exc:  # noqa: BLE001
             yield self._sorry(exc), *keep
             return

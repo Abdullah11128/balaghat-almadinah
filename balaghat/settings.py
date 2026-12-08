@@ -36,6 +36,11 @@ def storage_dir() -> Path:
     return Path(os.environ.get("BALAGHAT_STORAGE") or ROOT / "storage")
 
 
+def is_public() -> bool:
+    """التطبيق منشور على استضافة يصل إليها الناس، لا على جهازك فقط."""
+    return os.environ.get("BALAGHAT_PUBLIC") == "1"
+
+
 def _int_env(name: str, default: int, lo: int, hi: int) -> int:
     raw = (os.environ.get(name) or "").strip()
     try:

@@ -49,9 +49,9 @@ def _same_site(request: Request) -> bool:
 class Guard:
     """يفحص كل طلب قبل أن يصل إلى أي بوابة."""
 
-    def __init__(self, app, accounts: Accounts, heads: dict[str, bytes]):
+    def __init__(self, app, accounts: Accounts, heads: dict[str, bytes], public: bool = False):
         """`heads` ما يُضاف إلى رأس صفحة كل بوابة. يضيفه Gradio بعد تشغيل الصفحة، فيتأخر المظهر الداكن وتظهر أزراره بلغة المتصفح."""
-        self.app, self.accounts, self.heads = app, accounts, heads
+        self.app, self.accounts, self.heads, self.public = app, accounts, heads, public
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -79,6 +79,9 @@ class Guard:
                 headers.setdefault("X-Content-Type-Options", "nosniff")
                 headers.setdefault("Referrer-Policy", "same-origin")
                 headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+                if self.public:
+                    headers["Strict-Transport-Security"] = "max-age=31536000"
+                    headers["X-Robots-Tag"] = "noindex, nofollow"        # مشروع تعليمي، فلا يظهر في البحث كأنه خدمة رسمية
                 if portal and page != "app":
                     headers["Cache-Control"] = "no-store"
                 if extra and headers.get("content-type", "").startswith("text/html") and not refused:
@@ -107,7 +110,7 @@ class Guard:
         return None
 
 
-def create_app(desk: ComplaintDesk) -> FastAPI:
+def create_app(desk: ComplaintDesk, public: bool = False) -> FastAPI:
     accounts = desk.accounts
     app = FastAPI(title="balaghat", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -132,7 +135,9 @@ def create_app(desk: ComplaintDesk) -> FastAPI:
         return out
 
     def client(request: Request) -> str:
-        return request.client.host if request.client else ""
+        """عنوان الزائر، لحد المحاولات. ‎X-Forwarded-For‎ يستطيع الزائر تزويره، أما هذا الترويس فتكتبه شبكة الاستضافة نفسها."""
+        real = request.headers.get("cf-connecting-ip") if public else None
+        return real or (request.client.host if request.client else "")
 
     def same(password: str, again: str) -> str:
         if password != again:
@@ -145,6 +150,10 @@ def create_app(desk: ComplaintDesk) -> FastAPI:
         return HTMLResponse(pages.closed(_lang(request), _portal(request.url.path)[0] or CITIZEN, *BUSY), status_code=503)
 
     # ------------------------------------------------------------------ الصفحات
+    @app.get("/healthz")
+    def health():
+        return {"ok": True}
+
     @app.get("/")
     def root():
         return RedirectResponse(f"/{CITIZEN}/", status_code=303)
@@ -233,5 +242,5 @@ def create_app(desk: ComplaintDesk) -> FastAPI:
             app = gr.mount_gradio_app(app, blocks, path=path, auth_dependency=who(portal), footer_links=[], ssr_mode=False, max_file_size="15mb",
                                       show_error=False, css=theme.app_css(lang), theme=gr.themes.Default(primary_hue="blue", secondary_hue="blue", neutral_hue="slate"))
             heads[path] = theme.head(lang).encode()
-    app.add_middleware(Guard, accounts=accounts, heads=heads)
+    app.add_middleware(Guard, accounts=accounts, heads=heads, public=public)
     return app

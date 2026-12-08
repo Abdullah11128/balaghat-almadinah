@@ -1,0 +1,34 @@
+# نشر التطبيق على Render من هذا المستودع. الشرح في README تحت «النشر على الإنترنت».
+services:
+  - type: web
+    name: balaghat-almadinah
+    runtime: python
+    plan: free
+    region: singapore                 # الأقرب إلى مشروع Supabase في مومباي
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.13
+      - key: BALAGHAT_PUBLIC          # يستقبل الزوار، ويرفض العمل دون Supabase لأن ملفات الخادم مؤقتة
+        value: "1"
+      - key: MALLOC_ARENA_MAX         # ذاكرة الخطة المجانية 512 ميجابايت
+        value: "2"
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_THINKING_LEVEL
+        value: low
+      # تطلب Render قيم هذه المتغيرات عند النشر، ولا تُكتب هنا أبدًا. انسخها من ملف .env على جهازك
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_DB_URL
+        sync: false
+      - key: SUPABASE_DB_PASSWORD
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
